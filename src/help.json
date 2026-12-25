@@ -1,0 +1,75 @@
+{
+  "title": "Key & Cut",
+  "children": [
+    {
+      "title": "Overview",
+      "lines": [
+        "Karaoke helper for a",
+        "song playing live:",
+        "changes its key and",
+        "turns the singer",
+        "down.",
+        "",
+        "Put it after the",
+        "music source, such",
+        "as Line In or",
+        "AirPlay. Keep your",
+        "own mic out of this",
+        "slot."
+      ]
+    },
+    {
+      "title": "Knobs",
+      "lines": [
+        "1 Key: -12 to +12",
+        " semitones",
+        "2 Cut: how much the",
+        " vocal is turned",
+        " down",
+        "3 Width: how far",
+        " from the centre",
+        " counts as vocal",
+        "4 From, 5 To: the",
+        " range being cut"
+      ]
+    },
+    {
+      "title": "Vocal tips",
+      "lines": [
+        "Start with Cut 80%.",
+        "",
+        "Vocal still loud?",
+        " Raise Cut, Width",
+        "Music too thin?",
+        " Lower Cut, Width",
+        "Bass or drums weak?",
+        " Raise From",
+        "Deep voice left?",
+        " Lower From",
+        "",
+        "The vocal gets",
+        "quieter, it does not",
+        "vanish."
+      ]
+    },
+    {
+      "title": "Good to know",
+      "lines": [
+        "Needs a stereo song.",
+        "On a mono source the",
+        "Cut also takes the",
+        "instruments away.",
+        "",
+        "Sound is delayed by",
+        "0.12 s, always the",
+        "same, so nothing",
+        "jumps when you turn",
+        "a knob.",
+        "",
+        "Key 0 and Cut 0:",
+        " sound unchanged,",
+        " almost no CPU"
+      ]
+    }
+  ]
+}

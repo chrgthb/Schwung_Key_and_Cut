@@ -1,0 +1,30 @@
+{
+    "id": "key-and-cut",
+    "name": "Key & Cut",
+    "abbrev": "KEYCUT",
+    "version": "0.1.0",
+    "description": "Karaoke helper: changes the key in semitones and turns down the lead vocal, live",
+    "author": "chrgthb",
+    "dsp": "key-and-cut.so",
+    "api_version": 2,
+    "component_type": "audio_fx",
+    "capabilities": {
+        "chainable": true,
+        "component_type": "audio_fx",
+        "ui_hierarchy": {
+            "levels": {
+                "root": {
+                    "name": "Key & Cut",
+                    "params": [
+                        { "key": "pitch", "name": "Key", "type": "int", "min": -12, "max": 12, "default": 0, "step": 1, "unit": "st" },
+                        { "key": "vocal_cut", "name": "Vocal Cut", "short_name": "Cut", "type": "int", "min": 0, "max": 100, "default": 0, "step": 1, "unit": "%" },
+                        { "key": "width", "name": "Cut Width", "short_name": "Width", "type": "int", "min": 0, "max": 100, "default": 80, "step": 1, "unit": "%" },
+                        { "key": "low", "name": "Cut From", "short_name": "From", "type": "int", "min": 60, "max": 500, "default": 200, "step": 10, "unit": "Hz" },
+                        { "key": "high", "name": "Cut To", "short_name": "To", "type": "int", "min": 2000, "max": 16000, "default": 9000, "step": 250, "unit": "Hz" }
+                    ],
+                    "knobs": ["pitch", "vocal_cut", "width", "low", "high"]
+                }
+            }
+        }
+    }
+}

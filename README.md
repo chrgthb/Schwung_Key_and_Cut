@@ -1,0 +1,74 @@
+# Key & Cut – Schwung audio effect for Ableton Move
+
+A karaoke helper for the [Schwung](https://github.com/charlesvestal/schwung) Signal Chain. It works live on whatever the slot is playing (Line In, AirPlay or any other source):
+
+- **Key**: moves the song up or down in semitones, without changing its tempo.
+- **Cut**: turns the lead vocal down so that the person singing along is in front. It reduces the vocal, it does not remove it completely.
+
+## Use
+
+1. Load the music source into a slot, e.g. **Line In** (Input Mode: Stereo) or **AirPlay**.
+2. Add **Key & Cut** as an audio effect in the same slot.
+3. Turn Cut to about 80%, then set Key to suit the singer.
+
+Keep the singer's microphone out of this slot, otherwise it is shifted and cut as well.
+
+| Knob | Parameter | Range | Default | |
+|---|---|---|---|---|
+| 1 | Key | −12 … +12 st | 0 | Key change in semitones |
+| 2 | Cut | 0 … 100% | 0% | How much the vocal is turned down |
+| 3 | Width | 0 … 100% | 80% | How far from the centre still counts as vocal. Lower keeps more of the music |
+| 4 | From | 60 … 500 Hz | 200 Hz | Below this nothing is cut, which keeps bass and kick. Lower it for a deep voice |
+| 5 | To | 2 … 16 kHz | 9 kHz | Above this nothing is cut, which keeps cymbals and air |
+
+The settings are saved with the slot and work with Schwung's module presets.
+
+## What to expect
+
+- **The vocal must be in the centre of a stereo mix**, as in most songs. On 24 seven-second excerpts from the MUSDB18 test set (Cut 100%, default Width) the vocal dropped by about 14 dB (median) in the 200–6000 Hz range, and the music in the same range by 8.5 dB; over the full range the music lost about 2 dB. It varies a lot by song: wide, doubled or very reverberant vocals are reduced less.
+- **Mono sources** have no centre to tell apart, so Cut takes the instruments in the vocal range down too.
+- **Latency is 116 ms**, constant, also when both controls are at 0. Nobody hears it when singing to the music that comes out of Move, but on-screen lyrics from another device are that much ahead.
+- **CPU**: at Key 0 and Cut 0 the effect is only a short delay. Otherwise the work is spread evenly over the audio blocks.
+
+## Requirements
+
+Made for and tested against the chain host of Schwung 1.12.0.
+
+| Schwung | |
+|---|---|
+| 0.7.8 and later | Loads, plays and shows its parameters |
+| 0.3.53 – 0.7.7 | Audio works, but the chain host does not hand the parameter page to the UI |
+| older | Not supported |
+
+This was checked by loading the module into those versions' chain hosts on a PC, not on a Move with old firmware.
+
+## Installation
+
+In Schwung Manager use **Install Custom Module** at the bottom of the Modules page with this repository's URL (once there is a release), or upload `dist/key-and-cut-module.tar.gz`.
+
+From source:
+
+```bash
+./scripts/build.sh                  # dist/key-and-cut-module.tar.gz
+./scripts/test.sh                   # tests the built module (needs aarch64 Linux)
+./scripts/install.sh [move.local]   # builds and copies it to the Move over ssh
+```
+
+Building needs only an aarch64 GCC: native, or `g++-aarch64-linux-gnu` on a PC.
+
+## How it works
+
+Both functions share one STFT (4096 samples, 1024 hop), so using them together costs little more than using one.
+
+- [`src/dsp/vocal_cut.h`](src/dsp/vocal_cut.h) compares the mid and side energy of each frequency bin, and takes out what is in the centre, in the vocal range, and tonal rather than drum-like.
+- The pitch change is [Signalsmith Stretch](https://github.com/Signalsmith-Audio/signalsmith-stretch). The copy in `src/dsp/third_party` is modified: it gives access to the spectrum, passes untransposed audio through unchanged, and tunes low notes more accurately.
+
+`tests/render.cpp` runs a raw audio file through the module and prints the time per block.
+
+## License
+
+[MIT](LICENSE). Includes [Signalsmith Stretch](src/dsp/third_party/signalsmith-stretch/LICENSE.txt) and [Signalsmith Linear](src/dsp/third_party/signalsmith-linear/LICENSE.txt), and Schwung's plugin API headers, all MIT.
+
+## Info
+
+Developed with help of an AI, testing in progress (by human)...
