@@ -58,6 +58,7 @@ public:
         std::fill(mid_.begin(), mid_.end(), 0.0f);
         std::fill(side_.begin(), side_.end(), 0.0f);
         std::fill(sustained_.begin(), sustained_.end(), 0.0f);
+        std::fill(gain_.begin(), gain_.end(), 0.0f);
     }
 
     /* 0..1 */
@@ -77,6 +78,11 @@ public:
         if (amount_ <= 0.0f) return;
         analyse(left, right);
         apply(left, right);
+    }
+
+    /* The same cut as last time, for a second look at audio already processed. */
+    void repeat(std::complex<float> *left, std::complex<float> *right) const {
+        if (amount_ > 0.0f) apply(left, right);
     }
 
     /* Work out how much of each bin to remove. */

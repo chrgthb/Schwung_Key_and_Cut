@@ -23,15 +23,17 @@ struct ParamSpec {
     float min, max, def;
 };
 
-enum Param { PITCH, CUT, WIDTH, LOW, HIGH, PARAM_COUNT };
+enum Param { PITCH, CUT, WIDTH, LOW, HIGH, TEMPO, PARAM_COUNT };
 
-/* Ranges and defaults must match module.json. */
+/* Ranges and defaults must match module.json. Tempo's unit there is "% " with a
+ * space: Schwung shows and speaks a plain "%" times 100 when the maximum is <= 1. */
 const ParamSpec kParams[PARAM_COUNT] = {
     {"pitch", -12, 12, 0},
     {"vocal_cut", 0, 100, 0},
     {"width", 0, 100, 80},
     {"low", 60, 500, 200},
     {"high", 2000, 16000, 9000},
+    {"tempo", -5, 0, 0},
 };
 
 struct Instance {
@@ -55,6 +57,7 @@ struct Instance {
             case PITCH: engine.set_semitones(values[PITCH]); break;
             case CUT: engine.set_cut((float)values[CUT] * 0.01f); break;
             case WIDTH: engine.set_width((float)values[WIDTH] * 0.01f); break;
+            case TEMPO: engine.set_tempo((float)values[TEMPO] * 0.01f); break;
             default: engine.set_range((float)values[LOW], (float)values[HIGH]); break;
         }
     }
@@ -114,8 +117,8 @@ int get_param(void *instance, const char *key, char *buf, int buf_len) {
     if (std::strcmp(key, "state") == 0) {
         const int *v = inst.values;
         written = std::snprintf(buf, buf_len,
-                                "{\"pitch\":%d,\"vocal_cut\":%d,\"width\":%d,\"low\":%d,\"high\":%d}",
-                                v[PITCH], v[CUT], v[WIDTH], v[LOW], v[HIGH]);
+                                "{\"pitch\":%d,\"vocal_cut\":%d,\"width\":%d,\"low\":%d,\"high\":%d,\"tempo\":%d}",
+                                v[PITCH], v[CUT], v[WIDTH], v[LOW], v[HIGH], v[TEMPO]);
     } else if (std::strcmp(key, "name") == 0) {
         written = std::snprintf(buf, buf_len, "Key & Cut");
     } else {

@@ -1,6 +1,6 @@
 {
-  "version": "0.1.0",
-  "download_url": "https://github.com/chrgthb/Schwung_Key_and_Cut/releases/download/v0.1.0/key-and-cut-module.tar.gz",
+  "version": "0.2.0",
+  "download_url": "https://github.com/chrgthb/Schwung_Key_and_Cut/releases/download/v0.2.0/key-and-cut-module.tar.gz",
   "name": "Key & Cut",
   "description": "Karaoke helper: changes the key in semitones and turns down the lead vocal, live",
   "repo_url": "https://github.com/chrgthb/Schwung_Key_and_Cut"

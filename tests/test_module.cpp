@@ -23,7 +23,7 @@ void *malloc(size_t n) { allocations += counting; return __libc_malloc(n); }
 void free(void *p) { allocations += counting && p; __libc_free(p); }
 }
 
-static constexpr int kRate = MOVE_SAMPLE_RATE, kBlock = MOVE_FRAMES_PER_BLOCK, kLatency = 5120;
+static constexpr int kRate = MOVE_SAMPLE_RATE, kBlock = MOVE_FRAMES_PER_BLOCK, kLatency = 4096;
 static audio_fx_api_v2_t *api;
 static int failures = 0;
 
@@ -185,16 +185,108 @@ static void test_recovers_after_silence() {
     CHECK(std::fabs(db(level(fx.run(tone), 0, 440 * std::pow(2, 5 / 12.0)) / 0.3)) < 1, "no shifted tone after silence");
 }
 
+/* Frames at which each tone burst reaches half its level. */
+static std::vector<int> onsets(const Audio &a) {
+    std::vector<int> at;
+    int quiet = kRate;
+    for (int i = 0; i < (int)a.size() / 2; ++i) {
+        if (std::abs(a[(size_t)i * 2]) < 8000) { ++quiet; continue; }
+        if (quiet > kRate / 8) at.push_back(i);
+        quiet = 0;
+    }
+    return at;
+}
+
+static double burst(double hz, int frame) { return frame % kRate < kRate / 2 ? 0.5 * sine(hz, frame) : 0; }
+
+static void test_tempo_slows_down_and_keeps_the_pitch() {
+    for (int tempo : {-1, -5}) {
+        for (int semitones : {0, 3}) {
+            const double hz = 440 * std::pow(2, semitones / 12.0);
+            Fx tone, beat;
+            for (Fx *fx : {&tone, &beat}) {
+                fx->set("tempo", std::to_string(tempo).c_str());
+                fx->set("pitch", std::to_string(semitones).c_str());
+            }
+            Audio out = tone.run(make(1400, [](int i, int) { return 0.3 * sine(440, i); }));
+            double best = 0, cents = 0;
+            for (int c = -60; c <= 60; ++c) {
+                double l = level(out, 0, hz * std::pow(2, c / 1200.0));
+                if (l > best) best = l, cents = c;
+            }
+            CHECK(std::fabs(cents) <= 8, "tempo %d, %+d st: %.0f cents off", tempo, semitones, cents);
+            CHECK(std::fabs(db(best / 0.3)) < 1, "tempo %d, %+d st: level off by %.1f dB", tempo, semitones, db(best / 0.3));
+
+            std::vector<int> at = onsets(beat.run(make(16 * kRate / kBlock, [](int i, int) { return burst(440, i); })));
+            CHECK(at.size() >= 14, "tempo %d, %+d st: found %d of the bursts", tempo, semitones, (int)at.size());
+            if (at.size() < 14) continue;
+            const double speed = 10.0 * kRate / (at[13] - at[3]);
+            CHECK(std::fabs(speed - (1 + tempo / 100.0)) < 0.002, "tempo %d, %+d st: plays at %.4f", tempo, semitones, speed);
+        }
+    }
+}
+
+static void test_tempo_returns_to_live() {
+    Audio in = make(3000, [](int i, int ch) { return 0.5 * sine(ch ? 330 : 220, i); });
+    Audio slow(in.begin(), in.begin() + 2000 * kBlock * 2), live(in.begin() + 2000 * kBlock * 2, in.end());
+    Fx fx;
+    fx.set("tempo", "-5");
+    Audio out = fx.run(slow);
+    fx.set("tempo", "0");
+    Audio rest = fx.run(live);
+    out.insert(out.end(), rest.begin(), rest.end());
+    CHECK(delayed_copy(out, in, 2000 * kBlock + 3 * kLatency, 3000 * kBlock), "tempo 0 must be the plain delay again");
+    double jump = 0;
+    for (size_t i = (size_t)(kLatency + 2) * 2; i < out.size(); ++i) jump = std::max(jump, std::fabs((double)out[i] - out[i - 2]));
+    const double natural = 0.5 * 2 * M_PI * 330 / kRate * 32767;
+    CHECK(jump < natural * 1.25, "click: step of %.0f, the signal itself moves at most %.0f", jump, natural);
+}
+
+static void test_silence_wins_back_the_lag() {
+    /* 20 s of music, 4 s pause, then a new song. */
+    const int pause = 20 * kRate, next = 24 * kRate;
+    Audio in = make(30 * kRate / kBlock, [&](int i, int) { return i >= pause && i < next ? 0.0 : 0.5 * sine(440, i); });
+    Fx fx;
+    fx.set("tempo", "-5");
+    std::vector<int> at = onsets(fx.run(in));
+    CHECK(at.size() == 2, "expected two songs, got %d", (int)at.size());
+    if (at.size() != 2) return;
+    const double late = (double)(at[1] - next - kLatency) / kRate;
+    CHECK(late > -0.03 && late < 0.03, "the next song starts %.3f s late", late);
+
+    /* A short rest is music and must keep its length. */
+    Fx rest;
+    rest.set("tempo", "-5");
+    at = onsets(rest.run(make(12 * kRate / kBlock, [](int i, int) { return i / kRate % 2 ? 0.0 : 0.5 * sine(440, i); })));
+    CHECK(at.size() >= 5 && std::fabs((at[4] - at[2]) / (4.0 * kRate / 0.95) - 1) < 0.002, "a rest in the music was shortened");
+}
+
+static void test_cut_is_as_deep_while_slowed_down() {
+    /* Out of phase between the sides, so that cutting it also turns its phase. */
+    Audio in = make(1400, [](int i, int ch) { return 0.3 * std::sin(2 * M_PI * 700 * i / kRate + ch); });
+    double left[2];
+    for (int slow : {0, 1}) {
+        Fx fx;
+        fx.set("vocal_cut", "100");
+        fx.set("tempo", slow ? "-5" : "0");
+        left[slow] = db(level(fx.run(in), 0, 700) / 0.3);
+    }
+    CHECK(left[0] < -25 && std::fabs(left[1] - left[0]) < 1, "cut by %.1f dB, but %.1f dB when slowed down", left[0], left[1]);
+}
+
 static void test_params_and_state() {
     Fx a, b;
     a.set("pitch", "-4.000");
     a.set("vocal_cut", "999");
     a.set("width", "junk");
     a.set("low", "250");
+    a.set("tempo", "3");
+    CHECK(a.get("tempo") == "0", "tempo must not go above 0");
+    a.set("tempo", "-3");
     CHECK(a.get("pitch") == "-4" && a.get("vocal_cut") == "100" && a.get("width") == "80", "clamping or parsing");
     CHECK(a.get("nope") == "<none>", "unknown keys must be refused");
     b.set("state", a.get("state").c_str());
-    CHECK(a.get("state") == b.get("state") && b.get("low") == "250", "state round trip: %s", b.get("state").c_str());
+    CHECK(a.get("state") == b.get("state") && b.get("low") == "250" && b.get("tempo") == "-3", "state round trip: %s", b.get("state").c_str());
     char tiny[8];
     CHECK(api->get_param(a.p, "state", tiny, sizeof tiny) == -1, "truncated state must not be reported as valid");
 }
@@ -214,6 +306,10 @@ int main(int argc, char **argv) {
     test_cut_removes_centre_only();
     test_cut_never_adds_level();
     test_recovers_after_silence();
+    test_tempo_slows_down_and_keeps_the_pitch();
+    test_tempo_returns_to_live();
+    test_silence_wins_back_the_lag();
+    test_cut_is_as_deep_while_slowed_down();
     test_params_and_state();
     CHECK(allocations == 0, "%d allocations on the audio callback", allocations);
     printf(failures ? "%d check(s) failed\n" : "all passed\n", failures);

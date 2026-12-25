@@ -42,8 +42,9 @@ struct SignalsmithStretch {
 	SignalsmithStretch() : randomEngine(std::random_device{}()) {}
 	SignalsmithStretch(long seed) : randomEngine(seed) {}
 
-	// Key & Cut: called once per block with the first and last channel's input spectrum, before any pitch mapping.
-	using SpectrumHook = void (*)(void *context, std::complex<Sample> *first, std::complex<Sample> *last);
+	// Key & Cut: called with the first and last channel's input spectrum, before any pitch mapping.
+	// `previous` is set for the spectrum one interval back, which is only looked at when time-stretching.
+	using SpectrumHook = void (*)(void *context, std::complex<Sample> *first, std::complex<Sample> *last, bool previous);
 	void setSpectrumHook(SpectrumHook hook, void *context) {
 		spectrumHook = hook;
 		spectrumHookContext = context;
@@ -51,7 +52,8 @@ struct SignalsmithStretch {
 	int spectrumBands() const {
 		return bands;
 	}
-	// Key & Cut: promise that input and output lengths always match, so untransposed blocks are copied through unchanged.
+	// Key & Cut: promise that input and output lengths match from now on, so untransposed blocks are copied through
+	// unchanged. Takes effect from the next block.
 	void setUnityRate(bool unity) {
 		unityRate = unity;
 	}
@@ -316,6 +318,7 @@ struct SignalsmithStretch {
 				}
 
 				blockProcess.newSpectrum = didSeek || (inputInterval > 0);
+				blockProcess.unityRate = unityRate; // Key & Cut
 				blockProcess.mappedFrequencies = customFreqMap || freqMultiplier != 1;
 				if (blockProcess.newSpectrum) {
 					// make sure the previous input is the correct distance in the past (give or take 1 sample)
@@ -360,6 +363,7 @@ struct SignalsmithStretch {
 						}
 						step -= stft.analyseSteps();
 						if (step < 1) {
+							if (spectrumHook) spectrumHook(spectrumHookContext, stft.spectrum(0), stft.spectrum(channels - 1), true); // Key & Cut
 							// Copy previous analysis to our band objects
 							for (int c = 0; c < channels; ++c) {
 								auto channelBands = bandsForChannel(c);
@@ -383,7 +387,7 @@ struct SignalsmithStretch {
 					step -= stft.analyseSteps();
 					if (spectrumHook) { // Key & Cut
 						if (step < 1) {
-							spectrumHook(spectrumHookContext, stft.spectrum(0), stft.spectrum(channels - 1));
+							spectrumHook(spectrumHookContext, stft.spectrum(0), stft.spectrum(channels - 1), false);
 							continue;
 						}
 						step -= 1;
@@ -523,7 +527,7 @@ private:
 	void *spectrumHookContext = nullptr;
 	bool unityRate = false;
 	bool passThrough() const {
-		return unityRate && !blockProcess.mappedFrequencies && !blockProcess.processFormants;
+		return blockProcess.unityRate && !blockProcess.mappedFrequencies && !blockProcess.processFormants;
 	}
 	struct {
 		size_t samplesSinceLast = std::numeric_limits<size_t>::max();
@@ -534,6 +538,7 @@ private:
 		bool reanalysePrev = false;
 		bool mappedFrequencies = false;
 		bool processFormants = false;
+		bool unityRate = false; // Key & Cut
 		Sample timeFactor;
 	} blockProcess;
 

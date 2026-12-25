@@ -4,18 +4,20 @@
     {
       "title": "Overview",
       "lines": [
-        "Karaoke helper for a",
-        "song playing live:",
-        "changes its key and",
-        "turns the singer",
+        "Karaoke helper,",
+        "for a song playing",
+        "live.",
+        "Changes its key,",
+        "slows it down,",
+        "and turns the singer",
         "down.",
         "",
         "Put it after the",
-        "music source, such",
-        "as Line In or",
-        "AirPlay. Keep your",
-        "own mic out of this",
-        "slot."
+        "music source,",
+        "like Line In",
+        "or AirPlay.",
+        "Keep your own mic",
+        "out of this slot."
       ]
     },
     {
@@ -23,14 +25,38 @@
       "lines": [
         "1 Key: -12 to +12",
         " semitones",
-        "2 Cut: how much the",
-        " vocal is turned",
-        " down",
-        "3 Width: how far",
-        " from the centre",
+        "2 Cut:",
+        " vocal turned down",
+        "3 Width:",
+        " how far from centre",
         " counts as vocal",
-        "4 From, 5 To: the",
-        " range being cut"
+        "4 From, 5 To:",
+        " the range being cut",
+        "6 Tempo:",
+        " 0 to 5% slower"
+      ]
+    },
+    {
+      "title": "Tempo",
+      "lines": [
+        "Slows the song down,",
+        "the key stays.",
+        "",
+        "The song falls",
+        " behind its source:",
+        " 3 s per minute",
+        " at -5%",
+        "",
+        "A pause of over 1 s",
+        " catches up.",
+        "Tempo 0 goes back",
+        " to live at once,",
+        " skipping ahead.",
+        "Best done",
+        " between songs.",
+        "",
+        "Stopping the source:",
+        " the rest plays on"
       ]
     },
     {
@@ -48,25 +74,26 @@
         " Lower From",
         "",
         "The vocal gets",
-        "quieter, it does not",
-        "vanish."
+        " quieter,",
+        "it does not vanish."
       ]
     },
     {
       "title": "Good to know",
       "lines": [
         "Needs a stereo song.",
-        "On a mono source the",
-        "Cut also takes the",
-        "instruments away.",
+        "On a mono source,",
+        "Cut also takes",
+        " instruments away.",
         "",
-        "Sound is delayed by",
-        "0.12 s, always the",
-        "same, so nothing",
-        "jumps when you turn",
-        "a knob.",
+        "Sound is late by",
+        " 0.09 s,",
+        "always the same.",
+        "Only Tempo adds",
+        " to that.",
         "",
-        "Key 0 and Cut 0:",
+        "All of Key, Cut and",
+        " Tempo at 0:",
         " sound unchanged,",
         " almost no CPU"
       ]
