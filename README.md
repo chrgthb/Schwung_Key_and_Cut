@@ -1,5 +1,9 @@
 # Key & Cut – Schwung audio effect for Ableton Move
 
+## Use case
+
+Imagine you're on vacation and your Ableton Move is with you. In the evening, around the campfire, the JBL speaker is playing, and someone feels like singing. Connect the Move to the speaker and stream the music to it via AirPlay. Plug your Boya or DJI microphone into the Move's Line In and hand over the mic. With this effect you can transpose the song, turn the original vocalist down, and even slow it down if the rap is too fast. Let the party begin!
+
 A karaoke helper for the [Schwung](https://github.com/charlesvestal/schwung) Signal Chain. It works live on whatever the slot is playing (Line In, AirPlay or any other source):
 
 - **Key**: moves the song up or down in semitones, without changing its tempo.
